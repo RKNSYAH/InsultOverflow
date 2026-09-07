@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+:root {
+  --app-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  --app-font-heading: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  --app-font-mono: "SF Mono", SFMono-Regular, ui-monospace, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}
+
+@theme inline {
+  --font-sans: var(--app-font-sans);
+  --font-heading: var(--app-font-heading);
+  --font-mono: var(--app-font-mono);
+}
+
+body {
+  @apply m-0;
+  font-family: var(--app-font-sans);
+}
+
+@layer components {
+  .question-body :not(pre) > code {
+    @apply rounded-[3px] bg-[#eff0f1] px-1.5 py-0.5 font-mono text-[13px];
+  }
+
+  .question-body pre {
+    @apply mb-4 overflow-x-auto rounded-[3px] bg-[#f6f6f6] p-3 text-[13px] leading-[1.35];
+  }
+
+  .question-body pre code {
+    @apply whitespace-pre font-mono;
+  }
+
+  .question-body .hljs-comment,
+  .question-body .hljs-quote {
+    @apply text-[#6a737c];
+  }
+
+  .question-body .hljs-keyword,
+  .question-body .hljs-selector-tag,
+  .question-body .hljs-literal {
+    @apply text-[#7a3e9d];
+  }
+
+  .question-body .hljs-string,
+  .question-body .hljs-attr,
+  .question-body .hljs-template-variable {
+    @apply text-[#2f6f44];
+  }
+
+  .question-body .hljs-number,
+  .question-body .hljs-built_in,
+  .question-body .hljs-title.function_ {
+    @apply text-[#b75501];
+  }
+}
