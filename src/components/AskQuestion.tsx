@@ -8,7 +8,7 @@ import PostBody from "./PostBody";
 const DRAFT_STORAGE_KEY = "insultoverflow:draft:v1";
 const TITLE_MIN = 15;
 const TITLE_MAX = 150;
-const BODY_MIN = 220;
+const BODY_MIN = 50;
 
 const emptyDraft: QuestionDraft = {
   type: "howto",

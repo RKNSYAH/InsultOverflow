@@ -1,5 +1,21 @@
 export type QuestionType = "howto" | "tooling" | "practices" | "general";
 
+export type AnswerPersona =
+  | "gatekeeper"
+  | "mock-expert"
+  | "reluctant-helper"
+  | "documentation-zealot"
+  | "lazy-mentor"
+  | "genuinely-helpful"
+  | "duplicate-hunter"
+  | "minimalist-sniper"
+  | "pedantic-corrector"
+  | "war-story-veteran"
+  | "passive-aggressive-reviewer"
+  | "overengineer"
+  | "confidently-wrong"
+  | "burnt-out-maintainer";
+
 export interface QuestionInput {
   type: QuestionType;
   title: string;
@@ -7,12 +23,20 @@ export interface QuestionInput {
   tags: string[];
 }
 
+export interface Answer {
+  id: string;
+  body: string;
+  createdAt: string;
+  score: number;
+  author: string;
+  persona: AnswerPersona;
+}
+
 export interface PostRecord extends QuestionInput {
   id: string;
   createdAt: string;
-  response?: string;
   questionScore: number;
-  responseScore: number;
+  answers: Answer[];
 }
 
 export interface QuestionDraft extends QuestionInput {

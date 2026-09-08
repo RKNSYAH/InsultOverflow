@@ -42,8 +42,8 @@ export function createPost(input: CreatePostInput) {
     ...input,
     id,
     createdAt: new Date().toISOString(),
-    questionScore: stableScore(`${id}:question`, -2, 12),
-    responseScore: stableScore(`${id}:response`, 1, 24),
+    questionScore: stableScore(`${id}:question`, -20, 5),
+    responseScore: stableScore(`${id}:response`, 1, 60),
   };
   writePosts([post, ...readPosts()]);
   return post;
