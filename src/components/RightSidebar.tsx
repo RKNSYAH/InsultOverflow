@@ -1,5 +1,3 @@
-import { useLayoutEffect, useRef } from "react";
-
 const relatedQuestions = [
     { votes: 5, title: "How to customize the tooltip in ECharts?", answered: true },
     { votes: 2, title: "ECharts tooltip formatter with multiple series", answered: true },
@@ -22,22 +20,8 @@ function searchLink(site: string, title: string) {
 }
 
 export default function RightSidebar() {
-    const sidebarRef = useRef<HTMLElement>(null);
-
-    useLayoutEffect(() => {
-        const sidebar = sidebarRef.current;
-        if (!sidebar) return;
-
-        // A negative top lets tall sidebars scroll to their bottom before sticking.
-        const observer = new ResizeObserver(() => {
-            sidebar.style.setProperty("--sidebar-height", `${sidebar.getBoundingClientRect().height}px`);
-        });
-        observer.observe(sidebar);
-        return () => observer.disconnect();
-    }, []);
-
     return (
-        <aside ref={sidebarRef} className="sticky top-[min(24px,calc(100dvh-var(--sidebar-height,0px)-24px))] self-start pb-8 text-[13px] leading-[1.4] text-ink-secondary [@media(max-width:1100px)]:hidden [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-2 [&_a:focus-visible]:outline-primary" aria-label="Community and related questions">
+        <aside className="float-right ml-6 w-75 pb-8 text-[13px] leading-[1.4] text-ink-secondary [@media(max-width:1100px)]:hidden [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-2 [&_a:focus-visible]:outline-primary" aria-label="Community and related questions">
             <div className="mb-6 overflow-hidden rounded-[3px] border border-warning-border bg-warning-surface shadow-[0_1px_2px_rgb(0_0_0/5%)] [&_h2]:border-b [&_h2]:border-warning-border [&_h2]:bg-warning-header [&_h2]:px-4 [&_h2]:py-3 [&_h2]:text-xs [&_h2]:font-bold [&_section+section]:border-t [&_section+section]:border-warning-border [&_ul]:px-4 [&_ul]:py-3 [&_li]:flex [&_li]:items-start [&_li]:gap-2 [&_li+li]:mt-3 [&_a:hover]:text-ink-strong [&_a:hover]:underline">
                 <section aria-labelledby="blog-heading">
                     <h2 id="blog-heading">The Overflow Blog</h2>

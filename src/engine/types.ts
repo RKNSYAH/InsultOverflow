@@ -1,5 +1,7 @@
 export type QuestionType = "howto" | "tooling" | "practices" | "general";
 
+export type VoteState = -1 | 0 | 1;
+
 export type AnswerPersona =
   | "gatekeeper"
   | "mock-expert"
@@ -36,7 +38,11 @@ export interface PostRecord extends QuestionInput {
   id: string;
   createdAt: string;
   questionScore: number;
+  responseScore: number;
   answers: Answer[];
+  response?: string;
+  userQuestionVote: VoteState;
+  userAnswerVotes: Record<string, VoteState>;
 }
 
 export interface QuestionDraft extends QuestionInput {

@@ -23,8 +23,7 @@ export default function HistoryPage() {
 
       {posts.length === 0 ? (
         <div className="rounded-[3px] border border-border p-8 text-center">
-          <h2 className="mb-2 text-lg font-medium text-ink">No evidence submitted yet</h2>
-          <p className="mb-4 text-sm text-ink-muted">Ask a question and the resulting judgment will appear here.</p>
+          <h2 className="mb-2 text-lg font-medium text-ink">No question asked</h2>
           <Link className="text-sm text-primary hover:text-primary-hover hover:underline" to="/questions/ask">Ask your first question</Link>
         </div>
       ) : (

@@ -1,4 +1,4 @@
-import type { PostRecord, QuestionInput } from "../engine/types";
+import type { PostRecord, QuestionInput, VoteState } from "../engine/types";
 import { stableScore } from "../engine/stableScore";
 
 export const POST_STORAGE_KEY = "insultoverflow:posts:v1";
@@ -44,6 +44,9 @@ export function createPost(input: CreatePostInput) {
     createdAt: new Date().toISOString(),
     questionScore: stableScore(`${id}:question`, -20, 5),
     responseScore: stableScore(`${id}:response`, 1, 60),
+    answers: [],
+    userQuestionVote: 0,
+    userAnswerVotes: {},
   };
   writePosts([post, ...readPosts()]);
   return post;
@@ -55,4 +58,61 @@ export function getPost(id: string) {
 
 export function listPosts() {
   return readPosts().sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+}
+
+/**
+ * Get the user's vote state for a question or answer.
+ * 
+ * @param postId ID of the post
+ * @param type Type of vote (question or answer)
+ * @param answerId ID of the answer (required if type is "answer")
+ * @returns The vote state (-1, 0, or 1)
+ */
+export function getVoteState(
+  postId: string,
+  type: "question" | "answer",
+  answerId?: string
+): VoteState {
+  const post = getPost(postId);
+  if (!post) return 0;
+
+  if (type === "question") {
+    return post.userQuestionVote ?? 0;
+  }
+
+  if (type === "answer" && answerId) {
+    return post.userAnswerVotes?.[answerId] ?? 0;
+  }
+
+  return 0;
+}
+
+/**
+ * Set the user's vote state for a question or answer.
+ * Persists immediately to localStorage.
+ * 
+ * @param postId ID of the post
+ * @param type Type of vote (question or answer)
+ * @param newVote The new vote state (-1, 0, or 1)
+ * @param answerId ID of the answer (required if type is "answer")
+ */
+export function setVoteState(
+  postId: string,
+  type: "question" | "answer",
+  newVote: VoteState,
+  answerId?: string
+): void {
+  const posts = readPosts();
+  const post = posts.find((p) => p.id === postId);
+
+  if (!post) return;
+
+  if (type === "question") {
+    post.userQuestionVote = newVote;
+  } else if (type === "answer" && answerId) {
+    post.userAnswerVotes = post.userAnswerVotes ?? {};
+    post.userAnswerVotes[answerId] = newVote;
+  }
+
+  writePosts(posts);
 }
