@@ -1,7 +1,7 @@
 function Header() {
   return (
-    <header className="relative w-full align-middle items-center flex flex-wrap border-b border-slate-300 px-4 text-left text-slate-600 sm:px-36 sm:py-2.5">
-      <p className="font-heading text-lg font-bold tracking-tight text-slate-950 px-2 sm:text-2xl">
+    <header className="relative flex w-full flex-wrap items-center align-middle border-b border-border px-4 text-left text-ink-muted sm:px-36 sm:py-2.5">
+      <p className="px-2 font-header text-lg font-bold tracking-tight text-ink-strong sm:text-2xl">
         Insult Overflow
       </p>
       <ol className="flex py-0.5 gap-1">

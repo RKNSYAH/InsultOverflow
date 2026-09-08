@@ -1,29 +1,69 @@
 @import "tailwindcss";
 
 :root {
-  --app-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
-  --app-font-heading: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
-  --app-font-mono: "SF Mono", SFMono-Regular, ui-monospace, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  --heading: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  --mono: "SF Mono", SFMono-Regular, ui-monospace, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --app-font-sans: var(--sans);
+  --app-font-heading: var(--heading);
+  --app-font-mono: var(--mono);
 }
 
 @theme inline {
   --font-sans: var(--app-font-sans);
-  --font-heading: var(--app-font-heading);
+  --font-header: var(--app-font-heading);
   --font-mono: var(--app-font-mono);
+  --color-primary: #0074cc;
+  --color-primary-hover: #0d6db6;
+  --color-ink: #232629;
+  --color-ink-strong: #0c0d0e;
+  --color-ink-secondary: #3b4045;
+  --color-ink-muted: #525960;
+  --color-ink-subtle: #6a737c;
+  --color-border: #d6d9dc;
+  --color-border-input: #b6bdc4;
+  --color-border-light: #e3e6e8;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f7f8f8;
+  --color-surface-soft: #eff0f1;
+  --color-surface-code: #f6f6f6;
+  --color-danger: #b32d32;
+  --color-danger-border: #d0393e;
+  --color-danger-surface: #fdf2f2;
+  --color-danger-soft: #e6a5a8;
+  --color-success: #2f6f44;
+  --color-tag: #e1ecf4;
+  --color-tag-text: #39739d;
+  --color-tag-hover: #cde1ee;
+  --color-warning-border: #f1e5bc;
+  --color-warning-surface: #fdf7e2;
+  --color-warning-header: #fbf3d5;
+  --color-syntax-comment: #6a737c;
+  --color-syntax-keyword: #7a3e9d;
+  --color-syntax-string: #2f6f44;
+  --color-syntax-number: #b75501;
 }
 
 body {
-  @apply m-0;
-  font-family: var(--app-font-sans);
+  @apply m-0 font-sans;
+}
+
+@layer base {
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
 }
 
 @layer components {
   .question-body :not(pre) > code {
-    @apply rounded-[3px] bg-[#eff0f1] px-1.5 py-0.5 font-mono text-[13px];
+    @apply rounded-[3px] bg-surface-soft px-1.5 py-0.5 font-mono text-[13px];
   }
 
   .question-body pre {
-    @apply mb-4 overflow-x-auto rounded-[3px] bg-[#f6f6f6] p-3 text-[13px] leading-[1.35];
+    @apply mb-4 overflow-x-auto rounded-[3px] bg-surface-code p-3 text-[13px] leading-[1.35];
   }
 
   .question-body pre code {
@@ -32,24 +72,24 @@ body {
 
   .question-body .hljs-comment,
   .question-body .hljs-quote {
-    @apply text-[#6a737c];
+    @apply text-syntax-comment;
   }
 
   .question-body .hljs-keyword,
   .question-body .hljs-selector-tag,
   .question-body .hljs-literal {
-    @apply text-[#7a3e9d];
+    @apply text-syntax-keyword;
   }
 
   .question-body .hljs-string,
   .question-body .hljs-attr,
   .question-body .hljs-template-variable {
-    @apply text-[#2f6f44];
+    @apply text-syntax-string;
   }
 
   .question-body .hljs-number,
   .question-body .hljs-built_in,
   .question-body .hljs-title.function_ {
-    @apply text-[#b75501];
+    @apply text-syntax-number;
   }
 }

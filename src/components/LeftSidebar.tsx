@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Link, useLocation } from "react-router";
 
 const icons = {
     home: "M10 2 1 9h2v9h5v-6h4v6h5V9h2L10 2Z",
@@ -15,12 +16,13 @@ function NavItem({ label, href, icon, active = false }: {
     icon?: keyof typeof icons;
     active?: boolean;
 }) {
+    const className = `mr-1 flex min-h-8.5 items-center gap-1 rounded-l-sm py-1.75 pr-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&_svg]:flex-none ${icon ? "pl-2" : "pl-8"} ${active ? "bg-surface-soft font-bold text-ink-strong [&_svg]:text-ink-strong" : "border-r-transparent hover:bg-surface-muted hover:text-ink-strong [&_svg]:text-ink-subtle"}`;
+    const content = <>{icon && <Icon name={icon} />}<span>{label}</span></>;
     return (
         <li>
-            <a className={`flex min-h-8.5 items-center gap-1 rounded-l-sm mr-1 py-1.75 pr-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0074cc] [&_svg]:flex-none ${icon ? "pl-2" : "pl-8"} ${active ? " bg-[#f1f2f3] font-bold text-[#0c0d0e] [&_svg]:text-[#0c0d0e]" : "border-r-transparent hover:bg-[#f8f9f9] hover:text-[#0c0d0e] [&_svg]:text-[#838c95]"}`} href={href} aria-current={active ? "page" : undefined}>
-                {icon && <Icon name={icon} />}
-                <span>{label}</span>
-            </a>
+            {href.startsWith("http")
+                ? <a className={className} href={href}>{content}</a>
+                : <Link className={className} to={href} aria-current={active ? "page" : undefined}>{content}</Link>}
         </li>
     );
 }
@@ -28,21 +30,22 @@ function NavItem({ label, href, icon, active = false }: {
 function NavGroup({ label, children }: { label?: string; children: ReactNode }) {
     return (
         <div className="not-first:mt-4">
-            {label && <h2 className="mb-1 ml-2 text-[11px] font-normal text-[#6a737c] uppercase">{label}</h2>}
+            {label && <h2 className="mb-1 ml-2 text-[11px] font-normal uppercase text-ink-subtle">{label}</h2>}
             <ul>{children}</ul>
         </div>
     );
 }
 
 export default function LeftSidebar() {
+    const { pathname } = useLocation();
     return (
-        <nav className="-mr-px border-r border-slate-300 pt-6 text-[13px] text-[#525960] [@media(max-width:640px)]:hidden" aria-label="Primary navigation">
+        <nav className="-mr-px border-r border-border pt-6 text-[13px] text-ink-muted [@media(max-width:640px)]:hidden" aria-label="Primary navigation">
             <NavGroup>
-                <NavItem label="Home" href="https://stackoverflow.com/" icon="home" />
-                <NavItem label="Questions" href="/" icon="questions" active />
-                <NavItem label="Ai Assist" href="https://stackoverflow.com/users" />
+                <NavItem label="Home" href="/" icon="home" active={pathname === "/"} />
+                <NavItem label="Questions" href="/" icon="questions" active={/^\/questions\/(?!ask$)/.test(pathname)} />
+                <NavItem label="Ask question" href="/questions/ask" active={pathname === "/questions/ask"} />
                 <NavItem label="Tags" href="https://stackoverflow.com/tags" />
-                <NavItem label="Saves" href="https://stackoverflow.com/jobs/companies" />
+                <NavItem label="History" href="/history" active={pathname === "/history"} />
             </NavGroup>
         </nav>
     );

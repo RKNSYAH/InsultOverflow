@@ -1,38 +1,20 @@
 # Insult Overflow
 
-Insult Overflow is a Stack Overflow parody where a small procedural response engine judges a programming question, finds the weak spots, and writes an answer with questionable bedside manner.
+Insult Overflow is a Stack Overflow parody for submitting programming questions and reviewing them in a browser-local history.
 
 ## Product
 
 The app runs entirely in the browser:
 
 - A user submits a title and question.
-- TypeScript analyzes the wording, code, language, error messages, effort, and urgency.
-- A rule-based language generator builds a response from those signals.
-- The question and response receive random local vote counts.
-- Refreshing the page clears everything.
+- Submitted questions receive stable local vote counts.
+- Submitted threads and in-progress drafts are stored in the browser.
 
-The app has no backend, database, account system, API keys, or persistence. It does not call an AI service. The joke lives in the analysis rules and the generated response.
-
-## Response Engine
-
-The response engine will remain a framework-agnostic TypeScript module. It will analyze questions with deterministic rules, including:
-
-- Regular expressions for programming languages and error messages
-- Fenced-code and inline-code detection
-- Technical-term and filler-word dictionaries
-- Word count and question length
-- Urgency and politeness phrases
-- Excessive capitals and punctuation
-- Missing error messages and vague descriptions
-
-The analyzer produces signals such as topic, language, error, specificity, effort, and detected mistakes. The generator uses those signals to assemble a response with a diagnosis, roast, and useful correction. It is a small procedural language system, not a random template picker.
+The app has no backend, database, account system, or API keys. Posts use local storage.
 
 ## Current State
 
-The repository currently contains the Stack Overflow-style frontend prototype. It includes a hardcoded ECharts question, sample answers, local voting controls, Markdown rendering, syntax-highlighted code, and responsive sidebars.
-
-The question form and procedural response engine are the next implementation step.
+The app includes the original ECharts demonstration thread plus a complete question flow at `/questions/ask`. Questions are validated, saved to browser history, and rendered as Markdown threads. Response generation and question analysis are intentionally absent so they can be reworked separately. The responsive ask page includes draft recovery, Markdown editing and preview, tag entry, and accessible guidance panels.
 
 ## Stack
 
@@ -40,7 +22,8 @@ The question form and procedural response engine are the next implementation ste
 | --- | --- |
 | React 19 | UI |
 | Vite 8 | Development server and production build |
-| TypeScript | Application and response-engine code |
+ | TypeScript | Application code |
+| React Router | Client-side routes and navigation |
 | Tailwind CSS 4 | Styling |
 | react-markdown, remark-gfm | Post rendering |
 | rehype-highlight, highlight.js | Code highlighting |
@@ -82,17 +65,15 @@ src/
     Answers.tsx           Answer content and votes
     PostBody.tsx          Markdown rendering
     RightSidebar.tsx      Related-question sidebars
+    AskQuestion.tsx       Question form and Markdown editor
+  engine/                 Shared question types and scoring utility
+  pages/                  History, help, and saved question routes
+  repository/             Browser-local post persistence
 ```
-
-The response engine will live in `src/engine/` and will not depend on React.
 
 ## Roadmap
 
-- Add the question form and generated thread flow
-- Add deterministic question analysis
-- Add procedural response generation
-- Replace hardcoded posts with submitted content
-- Add roast scoring and more analysis rules
+- Rework question analysis and response generation
 
 ## Contributing
 
