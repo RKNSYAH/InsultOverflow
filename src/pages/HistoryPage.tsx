@@ -1,11 +1,13 @@
 import { Link } from "react-router";
 import { listPosts } from "../repository/postRepository";
 
+const dateFormatter = new Intl.DateTimeFormat(undefined, {
+  dateStyle: "medium",
+  timeStyle: "short",
+});
+
 function formatDate(value: string) {
-  return new Intl.DateTimeFormat(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
+  return dateFormatter.format(new Date(value));
 }
 
 export default function HistoryPage() {

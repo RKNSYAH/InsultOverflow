@@ -18,6 +18,38 @@ export type AnswerPersona =
   | "confidently-wrong"
   | "burnt-out-maintainer";
 
+export type QuestionProblem = "missing-context" | "no-code" | "no-error" | "no-effort" | "vague-title" | "none";
+
+export interface QuestionSignals {
+  titleLength: number;
+  bodyLength: number;
+  tagCount: number;
+
+  hasCode: boolean;
+  hasInlineCode: boolean;
+  mentionsFailures: boolean;
+  hasErrorMessage: boolean;
+  hasVersion: boolean;
+  hasAttemptedFix: boolean;
+  hasExpectedBehavior: boolean;
+  hasActualBehavior: boolean;
+
+  genericTitleMatches: string[];
+  effortMatches: string[];
+}
+
+export interface QuestionAnalysis {
+  signals: QuestionSignals;
+
+  clarityScore: number;
+  context: number;
+  effort: number;
+  specificity: number;
+
+  problemScores: Record<QuestionProblem, number>;
+  primaryProblem: QuestionProblem;
+}
+
 export interface QuestionInput {
   type: QuestionType;
   title: string;
@@ -38,7 +70,6 @@ export interface PostRecord extends QuestionInput {
   id: string;
   createdAt: string;
   questionScore: number;
-  responseScore: number;
   answers: Answer[];
   response?: string;
   userQuestionVote: VoteState;

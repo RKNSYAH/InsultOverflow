@@ -8,6 +8,5 @@ function hash(value: string) {
 }
 
 export function stableScore(value: string, minimum: number, maximum: number) {
-  console.log(minimum + (hash(value) % (maximum - minimum + 1)));
   return minimum + (hash(value) % (maximum - minimum + 1));
 }

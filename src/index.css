@@ -9,6 +9,10 @@
   --app-font-mono: var(--mono);
 }
 
+html {
+  scrollbar-gutter: stable;
+}
+
 @theme inline {
   --font-sans: var(--app-font-sans);
   --font-header: var(--app-font-heading);

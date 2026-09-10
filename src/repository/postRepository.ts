@@ -1,19 +1,29 @@
-import type { PostRecord, QuestionInput, VoteState } from "../engine/types";
+import type {
+  PostRecord,
+  QuestionInput,
+  VoteState,
+  Answer,
+} from "../engine/types";
+import { questionScore } from "../engine/questionScore";
 import { stableScore } from "../engine/stableScore";
+import { analyzeQuestion } from "../engine/analyzeQuestion";
 
 export const POST_STORAGE_KEY = "insultoverflow:posts:v1";
 
 interface CreatePostInput extends QuestionInput {
+  answers: Answer[];
 }
 
 function isPostRecord(value: unknown): value is PostRecord {
   if (!value || typeof value !== "object") return false;
   const post = value as Partial<PostRecord>;
-  return typeof post.id === "string"
-    && typeof post.title === "string"
-    && typeof post.body === "string"
-    && typeof post.createdAt === "string"
-    && Array.isArray(post.tags);
+  return (
+    typeof post.id === "string" &&
+    typeof post.title === "string" &&
+    typeof post.body === "string" &&
+    typeof post.createdAt === "string" &&
+    Array.isArray(post.tags)
+  );
 }
 
 function readPosts() {
@@ -36,15 +46,26 @@ function createId(title: string) {
   return `${Date.now().toString(36)}-${stableScore(title, 100000, 999999)}`;
 }
 
+export function createAnswer(input: QuestionInput): Answer[] {
+  const answer: Answer = {
+    id: createId(input.title),
+    author: "insultoverflow",
+    persona: "genuinely-helpful",
+    body: "No response has been generated yet.",
+    createdAt: new Date().toISOString(),
+    score: 0,
+  };
+  return [answer];
+}
+
 export function createPost(input: CreatePostInput) {
   const id = createId(input.title);
+  const analysis = analyzeQuestion(input);
   const post: PostRecord = {
     ...input,
     id,
     createdAt: new Date().toISOString(),
-    questionScore: stableScore(`${id}:question`, -20, 5),
-    responseScore: stableScore(`${id}:response`, 1, 60),
-    answers: [],
+    questionScore: questionScore(analysis),
     userQuestionVote: 0,
     userAnswerVotes: {},
   };
@@ -57,21 +78,16 @@ export function getPost(id: string) {
 }
 
 export function listPosts() {
-  return readPosts().sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  return readPosts().sort(
+    (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt),
+  );
 }
 
-/**
- * Get the user's vote state for a question or answer.
- * 
- * @param postId ID of the post
- * @param type Type of vote (question or answer)
- * @param answerId ID of the answer (required if type is "answer")
- * @returns The vote state (-1, 0, or 1)
- */
+// Get the user's vote state for a question or answer.
 export function getVoteState(
   postId: string,
   type: "question" | "answer",
-  answerId?: string
+  answerId?: string,
 ): VoteState {
   const post = getPost(postId);
   if (!post) return 0;
@@ -87,20 +103,12 @@ export function getVoteState(
   return 0;
 }
 
-/**
- * Set the user's vote state for a question or answer.
- * Persists immediately to localStorage.
- * 
- * @param postId ID of the post
- * @param type Type of vote (question or answer)
- * @param newVote The new vote state (-1, 0, or 1)
- * @param answerId ID of the answer (required if type is "answer")
- */
+// Set the user's vote state for a question or answer.
 export function setVoteState(
   postId: string,
   type: "question" | "answer",
   newVote: VoteState,
-  answerId?: string
+  answerId?: string,
 ): void {
   const posts = readPosts();
   const post = posts.find((p) => p.id === postId);
