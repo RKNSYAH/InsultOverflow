@@ -1,4 +1,4 @@
-import type { QuestionInput, QuestionSignals } from "./types";
+import type { QuestionInput, QuestionSignals, QuestionEvidence } from "./types";
 
 interface PatternRule {
   id: string;
@@ -38,6 +38,116 @@ export function extractQuestionSignals(input: QuestionInput): QuestionSignals {
   const body = input.body;
   const searchableText = `${title}\n${body}`;
 
+  const prose = body.replace(/```[\s\S]*?```/g, "")
+
+  const clauses = prose.split(/[\.\?!]\s+/).map((clause) => clause.trim()).filter(Boolean);
+
+  const titleMatches = GENERIC_TITLE_RULES.filter(
+    (rule) => rule.pattern.test(title),
+  );
+
+  const effortMatches = EFFORT_RULES.filter(
+    (rule) => rule.pattern.test(prose),
+  );
+
+  const expected = clauses.find(
+    (text) => /\b(?:expected|should|supposed to)\b/i.test(text),
+  );
+
+  const actual = clauses.find(
+    (text) => /\b(?:instead|actually|but it|returns?|shows?)\b/i.test(text),
+  );
+
+  const attempt = clauses.find(
+    (text) => effortMatches.some((rule) => rule.pattern.test(text)),
+  );
+
+  const errorPatern = /\b(?:TypeError|ReferenceError|SyntaxError|Exception|Traceback|stack trace)\b|error:\s*\S/i;
+
+  const error = (errorPatern.test(title) ? title : undefined) ?? clauses.find((text) => errorPatern.test(text));
+
+  const evidence: QuestionEvidence[] = [];
+
+  if (attempt) {
+    evidence.push({
+      kind: "attempt",
+      text: attempt,
+      source: "body",
+    });
+  }
+
+  if (expected) {
+    evidence.push({
+      kind: "expected",
+      text: expected,
+      source: "body",
+    });
+  }
+
+  if (actual) {
+    evidence.push({
+      kind: "actual",
+      text: actual,
+      source: "body",
+    });
+  }
+
+  if (titleMatches.length > 0) {
+    evidence.push({
+      kind: "generic-title",
+      text: title,
+      source: "title",
+    });
+  }
+  
+  if (error) {
+    evidence.push({
+      kind: "error",
+      text: error,
+      source: error === title ? "title" : "body",
+    });
+  }
+
+  if (titleMatches.length > 0) {
+    evidence.push({
+      kind: "generic-title",
+      text: title,
+      source: "title",
+    });
+  }
+
+  const technologyPattern = /\b(?:react|typescript|javascript|vite|node(?:\.js)?|python)\b(?:\s+v?\d+(?:\.\d+)*)?/gi;
+
+  const sources = [
+    { text: title, source: "title" as const },
+    { text: prose, source: "body" as const },
+    ...input.tags.map((text) => ({
+      text,
+      source: "tag" as const,
+    })),
+  ];
+
+  const seenTechnologies = new Set<string>();
+
+  for (const { text, source } of sources) {
+    let match: RegExpExecArray | null;
+    const regex = new RegExp(technologyPattern);
+    const key = text.toLowerCase();
+
+    if (seenTechnologies.has(key)) {
+      continue;
+    }
+    while ((match = regex.exec(text)) !== null) {
+      evidence.push({
+        kind: "technology",
+        text: match[0],
+        source,
+      });
+      seenTechnologies.add(match[0].toLowerCase());
+    }
+  }
+
+
   return {
     titleLength: title.length,
     bodyLength: body.length,
@@ -63,6 +173,8 @@ export function extractQuestionSignals(input: QuestionInput): QuestionSignals {
 
     genericTitleMatches: matchingRules(title, GENERIC_TITLE_RULES),
     effortMatches: matchingRules(body, EFFORT_RULES),
+
+    evidence
   };
 }
 

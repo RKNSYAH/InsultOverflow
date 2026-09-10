@@ -20,6 +20,20 @@ export type AnswerPersona =
 
 export type QuestionProblem = "missing-context" | "no-code" | "no-error" | "no-effort" | "vague-title" | "none";
 
+export interface QuestionEvidence {
+  kind:
+    | "technology"
+    | "attempt"
+    | "expected"
+    | "actual"
+    | "error"
+    | "generic-title";
+
+  text: string;
+  source: "title" | "body" | "tag";
+}
+
+
 export interface QuestionSignals {
   titleLength: number;
   bodyLength: number;
@@ -36,6 +50,8 @@ export interface QuestionSignals {
 
   genericTitleMatches: string[];
   effortMatches: string[];
+
+  evidence: QuestionEvidence[];
 }
 
 export interface QuestionAnalysis {
