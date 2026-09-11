@@ -1,11 +1,11 @@
-import { choosePersona, type PersonaDefinition } from "./personas";
-import { stableScore } from "./stableScore";
+import { choosePersona, type PersonaDefinition } from "../personas/personas";
+import { stableScore } from "../engine/stableScore";
 import type {
   Answer,
   QuestionAnalysis,
   QuestionInput,
   QuestionProblem,
-} from "./types";
+} from "../engine/types";
 
 interface AnswerPlan {
   problem: QuestionProblem;
@@ -140,7 +140,7 @@ function planAnswer(
             ? "There is enough detail to begin narrowing this down."
             : "The next step depends on the constraints behind the question.",
         action:
-          input.type === "howto"    
+          input.type === "howto"
             ? "Reduce the example to one input and compare the expected and actual result after each step."
             : "State the main constraint and compare two concrete options against it.",
       };

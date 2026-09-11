@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { analyzeQuestion } from "../src/engine/analyzeQuestion";
 import { extractQuestionSignals } from "../src/engine/questionSignals";
 import { questionDumbness, questionScore } from "../src/engine/questionScore";
-import { PERSONAS, STARTER_PERSONAS } from "../src/engine/personas";
+import { PERSONAS, STARTER_PERSONAS } from "../src/personas/personas";
 import { stableScore } from "../src/engine/stableScore";
 import type { QuestionInput } from "../src/engine/types";
 import { clamp } from "../src/engine/utils";

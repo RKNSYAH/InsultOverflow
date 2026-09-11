@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   generateAnswers,
   validateThread,
-} from "../src/engine/generateAnswers";
+} from "../src/generator/generateAnswers";
 import { analyzeQuestion } from "../src/engine/analyzeQuestion";
-import { PERSONAS } from "../src/engine/personas";
+import { PERSONAS } from "../src/personas/personas";
 import type { Answer, QuestionInput } from "../src/engine/types";
 
 const createdAt = "2026-09-10T00:00:00.000Z";

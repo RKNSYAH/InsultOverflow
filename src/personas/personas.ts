@@ -1,5 +1,5 @@
-import { stableScore } from "./stableScore";
-import type { QuestionAnalysis, QuestionInput } from "./types";
+import { stableScore } from "../engine/stableScore";
+import type { QuestionAnalysis, QuestionInput } from "../engine/types";
 
 export const STARTER_PERSONAS = [
   "genuinely-helpful",
