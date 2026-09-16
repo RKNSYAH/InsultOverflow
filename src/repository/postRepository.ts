@@ -7,6 +7,7 @@ import type {
 import { questionScore } from "../engine/questionScore";
 import { stableScore } from "../engine/stableScore";
 import { analyzeQuestion } from "../engine/analyzeQuestion";
+import { generateAnswers } from "../generator/generateAnswers";
 
 export const POST_STORAGE_KEY = "insultoverflow:posts:v1";
 
@@ -58,17 +59,22 @@ export function createAnswer(input: QuestionInput): Answer[] {
   return [answer];
 }
 
-export function createPost(input: CreatePostInput) {
+export function createPost(input: QuestionInput) {
   const id = createId(input.title);
+  const createdAt = new Date().toISOString();
   const analysis = analyzeQuestion(input);
+  const answers = generateAnswers(input, analysis, id, createdAt);
+
   const post: PostRecord = {
     ...input,
     id,
-    createdAt: new Date().toISOString(),
+    createdAt,
+    answers,
     questionScore: questionScore(analysis),
     userQuestionVote: 0,
     userAnswerVotes: {},
   };
+
   writePosts([post, ...readPosts()]);
   return post;
 }

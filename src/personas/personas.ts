@@ -1,5 +1,12 @@
 import { stableScore } from "../engine/stableScore";
 import type { QuestionAnalysis, QuestionInput } from "../engine/types";
+import {
+  ABSURD_TEMPLATES,
+  ROAST_TEMPLATES,
+  SNIPER_TEMPLATES,
+  type RoastTemplate,
+} from "../roast/roastTemplates";
+import type { RoastPlan } from "../roast/types";
 
 export const STARTER_PERSONAS = [
   "genuinely-helpful",
@@ -66,6 +73,50 @@ export const PERSONAS = {
     affinity: ({ analysis }) => analysis.problemScores["vague-title"] * 0.2,
   },
 } satisfies Record<StarterPersona, PersonaDefinition>;
+
+function selectTemplate(templates: RoastTemplate[], seed: string): RoastTemplate {
+  return templates[stableScore(seed, 0, templates.length - 1)];
+}
+
+function fallbackAdvice(plan: RoastPlan): string {
+  const subject =
+    plan.references.topic ??
+    plan.references.technology ??
+    plan.references.questionTitle;
+
+  return `Just put it down dude.`;
+}
+
+export function renderRoast(
+  persona: PersonaDefinition,
+  plan: RoastPlan,
+  seed: string,
+): string {
+  const roast = selectTemplate(
+    ROAST_TEMPLATES[plan.target][plan.tier],
+    `${seed}:roast`,
+  )(plan);
+
+  switch (persona.id) {
+    case "genuinely-helpful":
+      return [roast, plan.fakeAdvice ?? fallbackAdvice(plan)].join("\n\n");
+
+    case "gatekeeper":
+      return [
+        roast,
+        plan.fakeAdvice ?? "Maybe uninstall and reinstall your dependencies, your ide, your wife, and your life.",
+      ].join("\n\n");
+
+    case "minimalist-sniper":
+      return selectTemplate(
+        SNIPER_TEMPLATES[plan.target],
+        `${seed}:sniper`,
+      )(plan);
+
+    case "confidently-wrong":
+      return selectTemplate(ABSURD_TEMPLATES, `${seed}:wrong`)(plan);
+  }
+}
 
 function personaScore(
   persona: PersonaDefinition,

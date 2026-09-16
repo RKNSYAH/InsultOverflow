@@ -259,8 +259,7 @@ export default function AskQuestion() {
         body: finalizedDraft.body.trim(),
         tags: finalizedDraft.tags,
       };
-      const answers = createAnswer(input)
-      const post = createPost({answers, ...input});
+      const post = createPost(input);
       localStorage.removeItem(DRAFT_STORAGE_KEY);
       navigate(`/questions/${post.id}`);
     } catch {
