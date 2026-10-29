@@ -4,8 +4,12 @@ import {
   ABSURD_TEMPLATES,
   ROAST_TEMPLATES,
   SNIPER_TEMPLATES,
+  renderGatekeeper,
+  renderMeltdown,
+  renderWarStory,
   type RoastTemplate,
 } from "../roast/roastTemplates";
+import { ROAST_SCENARIOS } from "../roast/roastScenarios";
 import type { RoastPlan } from "../roast/types";
 
 export const STARTER_PERSONAS = [
@@ -13,6 +17,8 @@ export const STARTER_PERSONAS = [
   "gatekeeper",
   "minimalist-sniper",
   "confidently-wrong",
+  "burnt-out-maintainer",
+  "war-story-veteran",
 ] as const;
 
 export type StarterPersona = (typeof STARTER_PERSONAS)[number];
@@ -25,7 +31,7 @@ export interface PersonaContext {
 export interface PersonaDefinition {
   id: StarterPersona;
   role: "useful" | "mixed" | "comic" | "misleading";
-  style: "direct" | "review" | "terse" | "assertive";
+  style: "direct" | "review" | "terse" | "assertive" | "rant" | "story";
   usefulness: number;
   baseWeight: number;
   affinity: (context: PersonaContext) => number;
@@ -72,19 +78,30 @@ export const PERSONAS = {
     baseWeight: 5,
     affinity: ({ analysis }) => analysis.problemScores["vague-title"] * 0.2,
   },
+  "burnt-out-maintainer": {
+    id: "burnt-out-maintainer",
+    role: "comic",
+    style: "rant",
+    usefulness: 0.3,
+    baseWeight: 18,
+    affinity: ({ input }) =>
+      /\b(?:regex|regexp|html|state|broken)\b/i.test(input.title + "\n" + input.body) ? 40 : 0,
+  },
+  "war-story-veteran": {
+    id: "war-story-veteran",
+    role: "mixed",
+    style: "story",
+    usefulness: 0.5,
+    baseWeight: 8,
+    affinity: ({ input }) =>
+      ROAST_SCENARIOS.some((scenario) =>
+        scenario.matches([input.title, input.body, ...input.tags].join("\n")),
+      ) ? 45 : 0,
+  },
 } satisfies Record<StarterPersona, PersonaDefinition>;
 
 function selectTemplate(templates: RoastTemplate[], seed: string): RoastTemplate {
   return templates[stableScore(seed, 0, templates.length - 1)];
-}
-
-function fallbackAdvice(plan: RoastPlan): string {
-  const subject =
-    plan.references.topic ??
-    plan.references.technology ??
-    plan.references.questionTitle;
-
-  return `Just put it down dude.`;
 }
 
 export function renderRoast(
@@ -92,29 +109,30 @@ export function renderRoast(
   plan: RoastPlan,
   seed: string,
 ): string {
-  const roast = selectTemplate(
-    ROAST_TEMPLATES[plan.target][plan.tier],
-    `${seed}:roast`,
-  )(plan);
-
   switch (persona.id) {
     case "genuinely-helpful":
-      return [roast, plan.fakeAdvice ?? fallbackAdvice(plan)].join("\n\n");
+      return selectTemplate(
+        ROAST_TEMPLATES[plan.target][plan.tier],
+        `${seed}:roast`,
+      )(plan, seed);
 
     case "gatekeeper":
-      return [
-        roast,
-        plan.fakeAdvice ?? "Maybe uninstall and reinstall your dependencies, your ide, your wife, and your life.",
-      ].join("\n\n");
+      return renderGatekeeper(plan, seed);
 
     case "minimalist-sniper":
       return selectTemplate(
         SNIPER_TEMPLATES[plan.target],
         `${seed}:sniper`,
-      )(plan);
+      )(plan, seed);
 
     case "confidently-wrong":
-      return selectTemplate(ABSURD_TEMPLATES, `${seed}:wrong`)(plan);
+      return selectTemplate(ABSURD_TEMPLATES, `${seed}:wrong`)(plan, seed);
+
+    case "burnt-out-maintainer":
+      return renderMeltdown(plan, seed);
+
+    case "war-story-veteran":
+      return renderWarStory(plan, seed);
   }
 }
 

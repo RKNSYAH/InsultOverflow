@@ -11,10 +11,6 @@ import { generateAnswers } from "../generator/generateAnswers";
 
 export const POST_STORAGE_KEY = "insultoverflow:posts:v1";
 
-interface CreatePostInput extends QuestionInput {
-  answers: Answer[];
-}
-
 function isPostRecord(value: unknown): value is PostRecord {
   if (!value || typeof value !== "object") return false;
   const post = value as Partial<PostRecord>;

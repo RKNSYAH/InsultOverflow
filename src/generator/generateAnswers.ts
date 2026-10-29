@@ -103,7 +103,7 @@ export function generateAnswers(
       author: persona.id,
       createdAt,
       body: renderRoast(persona, roastPlan, `${renderSeed}:wording`),
-      score: stableScore(`${renderSeed}:votes`, -3, 12),
+      score: Math.round((persona.usefulness - 0.5) * 20) + stableScore(`${renderSeed}:score`, 0, 10),
     };
   });
 

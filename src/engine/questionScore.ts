@@ -14,5 +14,5 @@ export function questionDumbness(
 
 export function questionScore(analysis: QuestionAnalysis): number {
   const dumbness = questionDumbness(analysis);
-  return Math.round(dumbness / 10);
+  return Math.round((40 - dumbness) / 5);
 }

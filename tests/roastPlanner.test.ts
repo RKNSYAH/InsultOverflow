@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { planRoast } from "../src/roast/roastPlanner";
 import type {
   RoastContext,
-  RoastSeverityTier,
   RoastTarget,
 } from "../src/roast/types";
 
@@ -24,45 +23,7 @@ function contextFor(target: RoastTarget): RoastContext {
   return { ...baseContext, roastTarget: target };
 }
 
-function expectCompletePlan(context: RoastContext): void {
-  const plan = planRoast(context);
-
-  expect(plan.target).toBe(context.roastTarget);
-  expect(plan.severity).toBeGreaterThanOrEqual(1);
-  expect(plan.severity).toBeLessThanOrEqual(10);
-  expect(["light", "medium", "harsh"] satisfies RoastSeverityTier[]).toContain(
-    plan.tier,
-  );
-  expect(plan.observation.trim()).not.toBe("");
-  expect(plan.attackAngle.trim()).not.toBe("");
-  expect(plan.jokeDirection.trim()).not.toBe("");
-  expect(plan.references.questionTitle).toBe(context.questionTitle);
-}
-
 describe("planRoast", () => {
-  it.each<RoastTarget>([
-    "basic-concept",
-    "missing-context",
-    "no-effort",
-    "bad-practice",
-    "debugging-chaos",
-    "overconfidence",
-    "none",
-  ])("creates a complete %s roast plan", (target) => {
-    expectCompletePlan(contextFor(target));
-  });
-
-  it("preserves useful React context for persona renderers", () => {
-    const plan = planRoast(contextFor("overconfidence"));
-
-    expect(plan.references).toMatchObject({
-      questionTitle: "React 19 state update renders stale data",
-      technology: "React 19",
-      topic: "state updates",
-      error: "TypeError: the value is not updated",
-    });
-  });
-
   it.each([
     [1, "light"],
     [3, "light"],

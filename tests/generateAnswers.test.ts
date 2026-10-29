@@ -5,8 +5,6 @@ import {
 } from "../src/generator/generateAnswers";
 import { analyzeQuestion } from "../src/engine/analyzeQuestion";
 import { PERSONAS } from "../src/personas/personas";
-import { analyzeRoast } from "../src/roast/roastAnalyzer";
-import { planRoast } from "../src/roast/roastPlanner";
 import type { Answer, QuestionInput } from "../src/engine/types";
 
 const createdAt = "2026-09-10T00:00:00.000Z";
@@ -156,12 +154,8 @@ describe("generateAnswers", () => {
     expect(first).toEqual(second);
   });
 
-  it("uses the roast planner when it renders generated answers", () => {
+  it("asks for the missing evidence in a generated debugging answer", () => {
     const analysis = analyzeQuestion(vagueQuestion);
-    const roastPlan = planRoast(analyzeRoast(vagueQuestion, analysis));
-    if (!roastPlan.fakeAdvice) {
-      throw new Error("Expected the roast planner to provide advice.");
-    }
     const answers = generateAnswers(
       vagueQuestion,
       analysis,
@@ -172,7 +166,8 @@ describe("generateAnswers", () => {
       (answer) => answer.persona === "genuinely-helpful",
     );
 
-    expect(helpful?.body).toContain(roastPlan.fakeAdvice);
+    expect(helpful?.body).toMatch(/code|error|output|what.*tried|what happens/i);
+    expect(helpful?.body).not.toMatch(/About ".*":|relevant details optional/);
   });
 
   it("keeps the persona cast stable when the thread ID changes", () => {

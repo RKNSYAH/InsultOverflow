@@ -1,422 +1,259 @@
 import { stableScore } from "../engine/stableScore";
+import { findRoastScenario } from "./roastScenarios";
 import type { RoastPlan, RoastSeverityTier, RoastTarget } from "./types";
 
-export type RoastTemplate = (plan: RoastPlan) => string;
+export type RoastTemplate = (plan: RoastPlan, seed?: string) => string;
 
-type TextPiece = (plan: RoastPlan) => string;
-
-interface RoastBank {
-  intros: readonly TextPiece[];
-  attacks: readonly TextPiece[];
-  endings: Record<RoastSeverityTier, readonly TextPiece[]>;
+function pick<T>(items: readonly T[], seed: string): T {
+  return items[stableScore(seed, 0, items.length - 1)];
 }
 
-function subject(plan: RoastPlan): string {
-  return (
-    plan.references.topic ??
-    plan.references.technology ??
-    plan.references.questionTitle
-  );
+function quoted(value: string): string {
+  const text = value.replace(/\s+/g, " ").trim().slice(0, 160);
+  return '"' + text.replace(/[\\`*_[\]<>#]/g, "\\$&") + '"';
+}
+
+function topic(plan: RoastPlan): string {
+  return quoted(plan.references.topic || plan.references.questionTitle || "this question");
 }
 
 function technology(plan: RoastPlan): string {
-  return plan.references.technology ?? "the computer";
+  return plan.references.technology?.trim() || "the tool";
 }
 
-function planKey(plan: RoastPlan): string {
+function seedFor(plan: RoastPlan, seed?: string): string {
+  return seed ?? JSON.stringify([plan.target, plan.tier, plan.references]);
+}
+
+function missingDetails(plan: RoastPlan): string[] {
+  if (!plan.evidence) return ["the smallest example", "the result you expected"];
   return [
-    plan.target,
-    plan.tier,
-    plan.severity,
-    plan.references.questionTitle,
-    plan.references.technology ?? "",
-    plan.references.topic ?? "",
-    plan.references.error ?? "",
-  ].join("|");
+    !plan.evidence.hasCode && "the code that fails",
+    !plan.evidence.hasError && "the exact error or wrong output",
+    !plan.evidence.hasAttemptedFix && "what you tried",
+  ].filter((detail): detail is string => Boolean(detail));
 }
 
-function pickPiece(
-  pieces: readonly TextPiece[],
-  plan: RoastPlan,
-  salt: string,
-): string {
-  return pieces[
-    stableScore(planKey(plan) + ":" + salt, 0, pieces.length - 1)
-  ](plan);
+function guidance(plan: RoastPlan): string {
+  switch (plan.target) {
+    case "basic-concept":
+      return `Start with a small working example in the ${technology(plan)} docs. Change one thing and run it again.`;
+    case "missing-context": {
+      const missing = missingDetails(plan);
+      return missing.length ? `Show us ${missing[0]}.` :
+        "How do we get from running that to the result you're seeing?";
+    }
+    case "no-effort":
+      return "Post what you tried and where it failed.";
+    case "bad-practice":
+      return "Explain what you're trying to do and why the usual solution won't work.";
+    case "debugging-chaos":
+      return "Copy the failure into a small example. Remove a piece, run it, and keep it removed if the same failure remains.";
+    case "overconfidence":
+      return `Make the smallest test that shows ${technology(plan)} behaving differently from its docs. Include the expected result.`;
+    case "none":
+      return plan.references.questionType === "practices" || plan.references.questionType === "general"
+        ? "Give a concrete case and the tradeoff you care about. Compare the options against that case."
+        : "Check the assumption you're asking about in a small example, and compare the result with what you expected.";
+  }
 }
 
-const ROAST_BANKS = {
-  "basic-concept": {
-    intros: [
-      (plan) =>
-        subject(plan) +
-        " is the first bump in the road, and you hit it at full speed.",
-      (plan) =>
-        "You got stuck on " +
-        subject(plan) +
-        ". The beginner guide covers that before the fun parts.",
-      (plan) =>
-        "The docs explain " +
-        subject(plan) +
-        " in plain English. You brought the confusion anyway.",
-      (plan) =>
-        "You treated " +
-        subject(plan) +
-        " like dark magic when it is basic setup.",
-      (plan) =>
-        "This " +
-        subject(plan) +
-        " question belongs five minutes into a tutorial.",
-    ],
-    attacks: [
-      () => "You want a stranger to type the first search result into your editor.",
-      () => "You skipped the lesson, then filed a support ticket with the internet.",
-      () => "A tutorial would save you more time than this post stole from everyone.",
-      () => "You need to learn the tool before you try to make it do tricks.",
-      () => "The search bar did not fail you. You avoided it.",
-    ],
-    endings: {
-      light: [
-        () => "Read the intro, try it, then show the part that breaks.",
-        () => "Do the first tutorial before you open another thread.",
-        () => "Start with the docs and bring back a real snag.",
-      ],
-      medium: [
-        () => "Do the tutorial, for fuck's sake.",
-        () => "Stop making strangers carry your first ten minutes of work.",
-        () => "Read the docs before you ask us to read them to you.",
-      ],
-      harsh: [
-        () => "Quit treating basic syntax like a personal attack. Learn it first.",
-        () => "You skipped the ramp and drove straight into the wall.",
-        () => "Close the editor, open the tutorial, and stop making your ignorance a group project.",
-      ],
-    },
-  },
-  "missing-context": {
-    intros: [
-      (plan) =>
-        "You posted " +
-        subject(plan) +
-        " like everyone else can see your screen.",
-      (plan) =>
-        "Your " +
-        subject(plan) +
-        " post has the code, error, and steps removed from it.",
-      (plan) =>
-        "You described " +
-        subject(plan) +
-        " with enough detail to prove that a problem happened somewhere.",
-      (plan) =>
-        "You handed us " +
-        subject(plan) +
-        " wrapped in fog and asked for a fix.",
-      (plan) =>
-        "You gave " +
-        subject(plan) +
-        " the classic 'it does not work' treatment.",
-    ],
-    attacks: [
-      () => "Nobody can debug a blank space.",
-      () => "You expect an answer from vibes, crumbs, and a title.",
-      () => "The code and error are not optional decorations.",
-      () => "You made the reader guess the setup, the input, and the failure.",
-      () => "You posted a symptom and hid the patient.",
-    ],
-    endings: {
-      light: [
-        () => "Paste the smallest code, the exact error, and what you expected.",
-        () => "Show the input, output, error, and one thing you tried.",
-        () => "Give someone enough details to repeat the problem.",
-      ],
-      medium: [
-        () => "Bring code and the exact error. Telepathy is not part of the site.",
-        () => "Stop making people play detective because you could not paste a snippet.",
-        () => "The missing details are your job, not our fucking scavenger hunt.",
-      ],
-      harsh: [
-        () => "This post is useless until you include the code, error, and steps. Fix it.",
-        () => "You threw the evidence away, then asked the jury for a verdict.",
-        () => "Nobody owes you a remote viewing session for your broken app.",
-      ],
-    },
-  },
-  "no-effort": {
-    intros: [
-      (plan) =>
-        "You asked about " +
-        subject(plan) +
-        " before trying the first obvious search.",
-      (plan) =>
-        subject(plan) +
-        " has an answer on the first page of a search. You skipped that page.",
-      (plan) =>
-        "Your " +
-        subject(plan) +
-        " question reads like you saw work and looked for a volunteer.",
-      (plan) =>
-        "You opened a thread about " +
-        subject(plan) +
-        " with no sign that you touched the problem first.",
-      (plan) =>
-        "This " +
-        subject(plan) +
-        " post has the energy of homework slid across a desk.",
-    ],
-    attacks: [
-      () => "Stack Overflow is not a code vending machine.",
-      () => "Asking first and thinking later is a slow way to learn.",
-      () => "You made your first attempt somebody else's chore.",
-      () => "You want a copy-paste fix without the part where you understand it.",
-      () => "Your keyboard has a search key. Use the damn thing.",
-    ],
-    endings: {
-      light: [
-        () => "Try one approach and say what happened.",
-        () => "Search it, test it, then ask about the part that fails.",
-        () => "Show one attempt before you ask for a replacement brain.",
-      ],
-      medium: [
-        () => "Do your homework before you ask the room to do it for you.",
-        () => "Try something first. Failure is allowed. Laziness is boring.",
-        () => "Use the search bar before you rent out space in someone else's head.",
-      ],
-      harsh: [
-        () => "You outsourced the first thought and called the vacancy a question.",
-        () => "Put in ten minutes before you dump your task on strangers, you lazy fuck.",
-        () => "Nobody signed up to be your unpaid autocomplete.",
-      ],
-    },
-  },
-  "bad-practice": {
-    intros: [
-      (plan) =>
-        "Your plan for " +
-        subject(plan) +
-        " looks built to create a mess you cannot explain later.",
-      (plan) =>
-        "You chose a bad way to handle " +
-        subject(plan) +
-        " and now want strangers to bless it.",
-      (plan) =>
-        "This " +
-        subject(plan) +
-        " approach turns a small task into future cleanup.",
-      (plan) =>
-        "You found the sketchiest route through " +
-        subject(plan) +
-        " and hit the gas.",
-      (plan) =>
-        "Your " +
-        subject(plan) +
-        " plan leaves the door open and calls it convenience.",
-    ],
-    attacks: [
-      () => "The warning signs were clear. You treated them like suggestions.",
-      () => "This is how people create an outage and call it a learning experience.",
-      () => "You are one copy-paste away from making your own life worse.",
-      () => "A bad shortcut does not become smart because it saved four lines.",
-      () => "Your future self will hate this code on sight.",
-    ],
-    endings: {
-      light: [
-        () => "Use the normal safe approach before this grows teeth.",
-        () => "Pick the boring safe option. It exists for a reason.",
-        () => "Fix the design now while the damage is small.",
-      ],
-      medium: [
-        () => "Stop trying to speedrun your own incident report.",
-        () => "The shortcut is trash. Use the safe path.",
-        () => "You know this is bad. Stop shopping for permission.",
-      ],
-      harsh: [
-        () => "This is shit code with a countdown timer. Throw the shortcut away.",
-        () => "You are building a security problem and calling it a feature. Stop.",
-        () => "Do not ship this garbage and make it somebody else's emergency.",
-      ],
-    },
-  },
-  "debugging-chaos": {
-    intros: [
-      (plan) =>
-        "You dropped a truckload of " +
-        subject(plan) +
-        " code here and said it does not work.",
-      (plan) =>
-        "Your " +
-        subject(plan) +
-        " example has more side quests than a bug report needs.",
-      (plan) =>
-        "You buried the " +
-        subject(plan) +
-        " bug under a pile of unrelated code.",
-      (plan) =>
-        "This " +
-        subject(plan) +
-        " dump makes the bug look organized.",
-      (plan) =>
-        "You turned " +
-        subject(plan) +
-        " into spaghetti, then asked which noodle is broken.",
-    ],
-    attacks: [
-      () => "Half this code has nothing to do with the failure.",
-      () => "You cannot find one bug because you invited twenty other problems to the party.",
-      () => "Delete the noise until the broken line has nowhere to hide.",
-      () => "Random edits are not debugging. They are panic with a keyboard.",
-      () => "Nobody can reproduce your bug through this swamp.",
-    ],
-    endings: {
-      light: [
-        () => "Cut it down to the smallest code that fails.",
-        () => "Remove every line that does not change the bug.",
-        () => "Show one input, one output, and one broken path.",
-      ],
-      medium: [
-        () => "Delete ninety percent of this and find the bug you buried.",
-        () => "Stop shotgun-debugging and make one small failing case.",
-        () => "Your giant dump is not evidence. Reduce it.",
-      ],
-      harsh: [
-        () => "This is a code landfill. Strip it down before you ask for help.",
-        () => "You built the maze, lost the bug inside it, and handed us a shovel.",
-        () => "Stop pasting your whole project like it is a ransom note.",
-      ],
-    },
-  },
-  overconfidence: {
-    intros: [
-      (plan) =>
-        "You called " +
-        technology(plan) +
-        " broken because " +
-        subject(plan) +
-        " did not obey your guess.",
-      (plan) =>
-        "You put " +
-        technology(plan) +
-        " on trial for a " +
-        subject(plan) +
-        " bug you wrote.",
-      (plan) =>
-        "You blamed " +
-        technology(plan) +
-        " before you checked your " +
-        subject(plan) +
-        " code.",
-      (plan) =>
-        "Your confidence around " +
-        subject(plan) +
-        " arrived before your understanding did.",
-      (plan) =>
-        "You wrote bad " +
-        subject(plan) +
-        " code, got a bad result, and started blaming " +
-        technology(plan) +
-        ".",
-    ],
-    attacks: [
-      () => "The runtime has survived worse than your assumption.",
-      () => "Your guess is not a test.",
-      () => "The bug did not gain authority because you sounded sure.",
-      () => "You skipped the check and jumped straight to the accusation.",
-      () => "Confidence does not turn a wrong line into a right line.",
-    ],
-    endings: {
-      light: [
-        () => "Make a tiny test and check your claim.",
-        () => "Read the error and test the assumption first.",
-        () => "Verify the behavior before you blame the tool.",
-      ],
-      medium: [
-        () => "Lower the ego, raise the evidence.",
-        () => "Test the line before you blame the whole toolchain.",
-        () => "Your hunch needs proof, not volume.",
-      ],
-      harsh: [
-        () => "Your code is not a special case. Check your own shit first.",
-        () => "Stop filing bugs against tools because you cannot read your own code.",
-        () => "The tool is fine. Your guess was garbage.",
-      ],
-    },
-  },
-  none: {
-    intros: [
-      (plan) =>
-        "You gave enough detail about " +
-        subject(plan) +
-        " for someone to work with.",
-      (plan) =>
-        "Your " +
-        subject(plan) +
-        " question has code, facts, and a real problem.",
-      (plan) =>
-        "You made " +
-        subject(plan) +
-        " readable. That already beats most posts.",
-      (plan) =>
-        "You did the basic work on " +
-        subject(plan) +
-        " before asking for help.",
-      (plan) =>
-        "How to " +
-        subject(plan) +
-        " depends on how devoted you are to Linus.",
-    ],
-    attacks: [
-      () => "You still found one small detail to trip over.",
-      () => "The remaining bug got past you after you did the hard part.",
-      () => "Your setup is clear, but one line is wasting your day.",
-      () => "You did the work and the bug still smacked you in the face.",
-      () => "You came prepared and still stepped on the rake.",
-    ],
-    endings: {
-      light: [
-        () => "Reduce the example one more step and compare the values.",
-        () => "Check each step against the result you expected.",
-        () => "Keep cutting the example until the bad line stands alone.",
-      ],
-      medium: [
-        () => "The evidence is good. Now test the small bits.",
-        () => "You did the setup. Finish the job and isolate the dumb line.",
-        () => "Cut the example down until the bad step has nowhere to hide.",
-      ],
-      harsh: [
-        () => "You did the hard part and got beaten by one tiny detail. Isolate it.",
-        () => "The report is solid. The last mistake is yours to hunt down.",
-        () => "Cut the example down until the stupid bit cannot hide.",
-      ],
-    },
-  },
-} satisfies Record<RoastTarget, RoastBank>;
-
-function buildRoast(
-  target: RoastTarget,
-  tier: RoastSeverityTier,
-  variant: number,
-): RoastTemplate {
-  const bank = ROAST_BANKS[target];
-  const prefix = target + ":" + tier + ":" + variant;
-
-  return (plan) =>
-    [
-      pickPiece(bank.intros, plan, prefix + ":intro"),
-      pickPiece(bank.attacks, plan, prefix + ":attack"),
-      pickPiece(bank.endings[tier], plan, prefix + ":ending"),
-    ].join(" ");
+function missingContextReply(plan: RoastPlan, seed: string): string {
+  const { hasCode = false, hasError = false, hasAttemptedFix = false } = plan.evidence ?? {};
+  const questions: string[][] = [];
+  if (!hasCode) questions.push([
+    "Post the code. I can't do much with 'help please' and whatever you remember it doing.",
+    "Can you paste the bit that breaks? We're already guessing what you wrote before we even get to the bug.",
+    "I'm going to need the code for this one. You left that part on your computer.",
+  ]);
+  if (!hasError) questions.push([
+    "What does it actually do? Paste the error, or show the output if there isn't one. 'It doesn't work' could mean anything.",
+    "Post the error. The actual text, please, before this turns into twenty replies asking what happened.",
+    "You've told us it breaks. Fine. What happens when you run it?",
+  ]);
+  if (!hasAttemptedFix) questions.push([
+    "Show what you tried. I need to know where you got stuck before I start suggesting things you've already done.",
+    "What have you tried so far? Asking here doesn't count, before you type that.",
+    "Post what you tried and what happened. You can leave the bit where you got annoyed out of it.",
+  ]);
+  if (!questions.length) return pick([
+    "I've got the code and the error, but how do you get from one to the other? Walk me through what you ran.",
+    "Can you give the steps to trigger it?\n\nI tried following the post and got as far as guessing what to click.",
+  ], seed + ":steps");
+  if (/\b(?:chatgpt|gpt)\b/i.test(plan.references.questionTitle + " " + (plan.references.questionBody ?? ""))) {
+    if (!hasCode) questions.push([
+      "You asked GPT, now you're asking us. Can one of you paste the fucking code?",
+      "Paste what GPT gave you and say which bit doesn't work. 'I asked GPT' doesn't tell us what you're running.",
+    ]);
+    if (!hasError) questions.push([
+      "What happened when you ran GPT's answer? Paste the error. We don't have your chat history.",
+      "You can ask GPT again, but we're going to need to see what happened when you ran it.",
+    ]);
+  }
+  return pick(pick(questions, seed + ":missing"), seed + ":wording");
 }
 
-function templatesFor(
-  target: RoastTarget,
-): Record<RoastSeverityTier, RoastTemplate[]> {
-  const tierTemplates = (tier: RoastSeverityTier): RoastTemplate[] =>
-    [0, 1, 2, 3].map((variant) => buildRoast(target, tier, variant));
+function fallbackReply(plan: RoastPlan, seed: string): string {
+  const harsh = plan.tier === "harsh";
+  let replies: string[];
+  switch (plan.target) {
+    case "missing-context":
+      return missingContextReply(plan, seed);
+    case "basic-concept":
+      replies = [
+        harsh
+          ? `There's a working example in the ${technology(plan)} docs. Run it before asking us to write you another one.`
+          : `Try the working example in the ${technology(plan)} docs first. Which bit are you stuck on?`,
+        harsh
+          ? `You want help with ${topic(plan)} and you haven't even run the example. Do that bit yourself, then come back.`
+          : `You're trying to do ${topic(plan)} before you've got the small example running. Start with that. Add the rest once it works.`,
+        harsh
+          ? `Open the ${technology(plan)} intro and run the damn example.\n\nFrom the start this time. You skipped half of it and asked us to fill in the gap.`
+          : `Open the ${technology(plan)} intro and run the example.\n\nYes, from the start. Skipping to the part that looks like your app is how you got here.`,
+      ];
+      break;
+    case "no-effort":
+      replies = [
+        "What have you tried? Paste that. At the moment you've given me the same assignment you were given.",
+        harsh
+          ? "You've posted the task and waited for someone to start it for you. Try something first, for fuck's sake."
+          : "Have a go first, then post where you got stuck. It doesn't have to work.",
+        "I'm missing the part where you tried to do it yourself.\n\nEven a broken attempt would help. We can work with that.",
+      ];
+      if (/\b(?:chatgpt|gpt)\b/i.test(plan.references.questionTitle + " " + (plan.references.questionBody ?? ""))) {
+        replies = [
+          "You asked GPT and it didn't work out. Okay, paste what it gave you and what happened when you ran it.",
+          harsh
+            ? "GPT didn't do your homework so now it's our turn? Post the code and the bit you're stuck on."
+            : "Paste your attempt, including whatever GPT suggested. Which bit are you trying to understand?",
+          "What did GPT give you?\n\nPut that here and tell us where it goes wrong. I can't debug your chat history.",
+        ];
+      }
+      break;
+    case "bad-practice":
+      replies = [
+        "Why do you need to do it this way? If there's a reason the usual approach won't work, put it in the question.",
+        harsh
+          ? "You're arguing for the workaround before you've explained what the fuck you need it for. Start with the problem."
+          : "Back up a bit. What are you trying to do, before you settled on this workaround?",
+        "I could answer how to do that, but then I'd have helped you build it.\n\nExplain the constraint first.",
+      ];
+      break;
+    case "debugging-chaos":
+      replies = [
+        "Can you cut this down to the bit that fails? I don't need your whole app to find out why one function returns the wrong thing.",
+        harsh
+          ? "I got halfway through and forgot what the fuck we were debugging. Remove the bits that don't affect the bug and post what's left."
+          : "Take things out until the bug goes away, then put the last thing back. Post that version.",
+        "Which bit am I supposed to run?\n\nYou've included enough setup to keep me here until lunch. Try it in a smaller file first.",
+      ];
+      break;
+    case "overconfidence":
+      replies = [
+        `Can you show a small test where ${technology(plan)} does the wrong thing? You seem sure it's broken, so that part should be easy.`,
+        harsh
+          ? `You've decided ${technology(plan)} is broken before checking your own code. Post the fucking test.`
+          : `Check what the ${technology(plan)} docs say it should do, then show us where your result differs.`,
+        `I had a bug like this in ${technology(plan)} too.\n\nIt was mine. Start there before you file the report.`,
+      ];
+      break;
+    case "none":
+      replies = [
+        `For ${topic(plan)}, I'd try it in a small example and compare what happens with what you expected. Where do they start to differ?`,
+        `${topic(plan)} needs a concrete example. What are you trying to choose between, and what would rule one option out?`,
+        `I can follow ${topic(plan)} so far.\n\nShow the case you're unsure about. Someone will probably suggest rewriting the whole thing, but we can try this first.`,
+      ];
+      break;
+  }
+  return pick(replies, seed + ":reply");
+}
 
-  return {
-    light: tierTemplates("light"),
-    medium: tierTemplates("medium"),
-    harsh: tierTemplates("harsh"),
-  };
+function fullReply(plan: RoastPlan, seed: string): string {
+  const scenario = findRoastScenario(plan);
+  return scenario ? pick(scenario.replies, seed + ":reply") : fallbackReply(plan, seed);
+}
+
+export function renderGatekeeper(plan: RoastPlan, seed: string): string {
+  const scenario = findRoastScenario(plan);
+  const duplicate = scenario?.duplicate ?? `How do I get started with ${technology(plan)}?`;
+  const objection = scenario?.objection ??
+    `Your question concerns ${topic(plan)}; that one concerns installation. Same tag, though. Please search before posting.`;
+  // A quoted title is an invented moderator joke, never a fabricated question URL.
+  return pick([
+    `Closed as duplicate of ${quoted(duplicate)}.\n\n${objection}`,
+    `This question is off topic.\n\n${topic(plan)} belongs on the other site. If they send you back here, please don't mention my name.`,
+    `Please explain how this differs from ${quoted(duplicate)}.\n\n${objection}\n\nEDIT: I closed it while you were explaining.`,
+    `Too broad. Please narrow ${topic(plan)} to one question.\n\nEDIT: Now it is too specific to help future readers. Closed.`,
+  ], seed + ":closure");
+}
+
+function sniper(plan: RoastPlan, seed: string): string {
+  const scenario = findRoastScenario(plan);
+  if (scenario) return pick(scenario.snipers, seed + ":short");
+  switch (plan.target) {
+    case "missing-context":
+      return missingContextReply(plan, seed);
+    case "basic-concept":
+      return `The ${technology(plan)} introduction covers the starting point. Scroll past the install command.`;
+    case "no-effort":
+      return `What have you tried for ${topic(plan)}? Apart from posting it.`;
+    case "bad-practice":
+      return `Before we discuss how to do ${topic(plan)}, explain why you need to.`;
+    case "debugging-chaos":
+      return `One failing example for ${topic(plan)}, please. I am on a lunch break.`;
+    case "overconfidence":
+      return `Show the test that proves ${technology(plan)} is broken. The word 'obviously' doesn't count.`;
+    case "none":
+      return `${topic(plan)} is a reasonable question. Give the moderators a minute to find a problem with it.`;
+  }
+}
+
+function wrongReply(plan: RoastPlan, seed: string): string {
+  const scenario = findRoastScenario(plan);
+  if (scenario) return pick(scenario.wrong, seed + ":wrong");
+  return pick([
+    `I solved ${topic(plan)} by adding a five-second delay.\n\nI haven't worked out why it helps. Please mark this accepted before somebody asks.`,
+    `For ${topic(plan)}, rename the failing test to knownIssue.\n\nIt still fails, but now you predicted it. That counts as understanding the problem.`,
+    `I had the same issue with ${technology(plan)}. It went away when I switched laptops.\n\nI was running a different project on that one, but you could still try it.`,
+    `Print the expected answer before running ${topic(plan)}. If the real output disagrees, stop logging the real output.\n\nI've been green in CI since Tuesday.`,
+  ], seed + ":wrong");
+}
+
+export function renderMeltdown(plan: RoastPlan, seed: string): string {
+  const scenario = findRoastScenario(plan);
+  const stages = scenario?.rant ?? [
+    `For ${topic(plan)}: ${guidance(plan)}`,
+    "You change three things. The result changes. You change two back, but you can't remember which two. You post the new version under the old error.",
+    "While I'm comparing the versions, you upload another one with a different filename. You say nothing else changed. I'm supposed to take your word for it because you won't post the diff.",
+    "You tell me to use the final version. I ask which one. You send me a screenshot of the folder. I'm going outside.",
+  ];
+  const edit = pick([
+    "EDIT: I ran your example. You keep replying that your example works. We appear to have finished helping each other.",
+    "EDIT: I have turned off email notifications for this thread. That is the only fix I can confirm.",
+    "EDIT: Someone has marked this as a duplicate of an answer I wrote before this problem existed.",
+  ], seed + ":edit");
+  return [...stages, edit].join("\n\n");
+}
+
+export function renderWarStory(plan: RoastPlan, seed: string): string {
+  const scenario = findRoastScenario(plan);
+  const story = scenario?.story ?? [
+    `A mechanic asks what is wrong with your car. You hand him a note that says ${topic(plan)}. He asks to see the car.`,
+    "You explain that the car is at home, but you can describe the noise. You type 'brrr'. A second mechanic arrives and suggests buying his favourite brand.",
+    "The first mechanic still needs a way to check what happened. Include a concrete example and the result you're trying to understand. You can leave out the noise.",
+  ];
+  return [...story, pick([
+    "I was going to write a shorter answer, but somebody asked for an analogy.",
+    "The next reply will explain why I chose the wrong analogy. It will be longer.",
+    "Someone below posted the steps. Scroll past this if you want to get anything done.",
+  ], seed + ":story-end")].join("\n\n");
+}
+
+function templatesFor(target: RoastTarget): Record<RoastSeverityTier, RoastTemplate[]> {
+  const templates = (tier: RoastSeverityTier): RoastTemplate[] => [
+    (plan, seed) => fullReply({ ...plan, target, tier }, seedFor(plan, seed)),
+  ];
+  return { light: templates("light"), medium: templates("medium"), harsh: templates("harsh") };
 }
 
 export const ROAST_TEMPLATES = {
@@ -429,97 +266,18 @@ export const ROAST_TEMPLATES = {
   none: templatesFor("none"),
 } satisfies Record<RoastTarget, Record<RoastSeverityTier, RoastTemplate[]>>;
 
+const sniperTemplate: RoastTemplate = (plan, seed) => sniper(plan, seedFor(plan, seed));
+
 export const SNIPER_TEMPLATES = {
-  "basic-concept": [
-    (plan) => "Read the " + technology(plan) + " tutorial.",
-    (plan) => subject(plan) + " is in the intro. Start there.",
-    () => "Do the first lesson before you ask for the last answer.",
-    () => "Search it. This one is not hard to find.",
-  ],
-  "missing-context": [
-    (plan) => "Paste the code, error, and steps for " + subject(plan) + ".",
-    () => "No code. No error. No answer.",
-    () => "Bring facts. Nobody debugs vibes.",
-    (plan) => "Show the smallest " + subject(plan) + " failure.",
-  ],
-  "no-effort": [
-    (plan) => "Search " + subject(plan) + " before posting.",
-    () => "Try something first.",
-    () => "Stack Overflow is not your homework bot.",
-    (plan) => "Show your failed attempt at " + subject(plan) + ".",
-  ],
-  "bad-practice": [
-    (plan) => "Do not ship that " + subject(plan) + " plan.",
-    () => "The shortcut is trash. Use the safe path.",
-    () => "Stop asking for permission to write bad code.",
-    (plan) => "Fix " + subject(plan) + " before it becomes an outage.",
-  ],
-  "debugging-chaos": [
-    (plan) => "Cut " + subject(plan) + " down to one failing line.",
-    () => "Delete the noise. Keep the bug.",
-    () => "This dump is too big to debug.",
-    () => "Make a tiny example. Then ask.",
-  ],
-  overconfidence: [
-    (plan) => "Test " + subject(plan) + " before blaming " + technology(plan) + ".",
-    () => "Your guess is not proof.",
-    (plan) => "The bug is probably in your " + subject(plan) + " code.",
-    () => "Lower the ego. Raise the evidence.",
-  ],
-  none: [
-    (plan) => "Good details. Isolate " + subject(plan) + " one more step.",
-    () => "The report is clear. Test one assumption.",
-    () => "You are close. Make the broken line stand alone.",
-    (plan) => "Check the values around " + subject(plan) + ".",
-  ],
+  "basic-concept": [sniperTemplate],
+  "missing-context": [sniperTemplate],
+  "no-effort": [sniperTemplate],
+  "bad-practice": [sniperTemplate],
+  "debugging-chaos": [sniperTemplate],
+  overconfidence: [sniperTemplate],
+  none: [sniperTemplate],
 } satisfies Record<RoastTarget, RoastTemplate[]>;
 
-const ABSURD_OPENERS: readonly TextPiece[] = [
-  (plan) =>
-    "Your " + subject(plan) + " code needs a confidence boost, not a fix.",
-  (plan) =>
-    "The problem with " +
-    subject(plan) +
-    " is that you used too few meaningless filenames.",
-  (plan) =>
-    technology(plan) +
-    " only accepts " +
-    subject(plan) +
-    " after a dramatic project rename.",
-  (plan) =>
-    "You forgot the secret " +
-    subject(plan) +
-    " rule: errors hate positive thinking.",
-  (plan) =>
-    "Your " + subject(plan) + " bug needs more ceremony and less evidence.",
+export const ABSURD_TEMPLATES: RoastTemplate[] = [
+  (plan, seed) => wrongReply(plan, seedFor(plan, seed)),
 ];
-
-const ABSURD_ADVICE: readonly TextPiece[] = [
-  () => "Rename the project to final-final-real-v9 and run it again.",
-  () => "Put a comment that says works-now above the broken line.",
-  () => "Add as any until the type errors give up.",
-  () => "Turn off the linter. Silence means success.",
-  () => "Move the code into a new file named fixed and call it solved.",
-  () => "Add one semicolon to the README and trust the process.",
-];
-
-const ABSURD_CLOSERS: readonly TextPiece[] = [
-  () => "Do not test it. Testing ruins the magic.",
-  () => "If it fails, rename it again with more underscores.",
-  () => "A screenshot of the error will know you mean business.",
-  () => "Push it straight to production so the users can help debug.",
-  () => "Close the issue as user error before the bug gains confidence.",
-];
-
-function buildAbsurdTemplate(variant: number): RoastTemplate {
-  return (plan) =>
-    [
-      pickPiece(ABSURD_OPENERS, plan, "absurd:" + variant + ":intro"),
-      pickPiece(ABSURD_ADVICE, plan, "absurd:" + variant + ":advice"),
-      pickPiece(ABSURD_CLOSERS, plan, "absurd:" + variant + ":close"),
-    ].join(" ");
-}
-
-export const ABSURD_TEMPLATES: RoastTemplate[] = [0, 1, 2, 3, 4, 5].map(
-  (variant) => buildAbsurdTemplate(variant),
-);

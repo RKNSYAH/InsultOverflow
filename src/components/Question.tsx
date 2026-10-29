@@ -35,21 +35,21 @@ function Question({ postId, tags, body, initialVote = 0 }: QuestionProps) {
     return (
         <div className="content p-4 pt-0 sm:px-8 sm:pb-6 max-w-5xl">
             <div className="">
-                <div className="grid grid-cols-[40px_minmax(0,1fr)] font-sans font-normal grid-rows-2 gap-0">
-                    <div className="row-start-1 row-end-3 col-start-1 col-end-2 flex flex-col items-center gap-1 w-10">
-                        <button type="button" aria-label="Upvote question" aria-pressed={userVote === 1} className={`size-10 shrink-0 inline-flex items-center justify-center rounded-full border border-gray-300 m-0.5 hover:cursor-pointer transition-colors ${
+                <div className="grid grid-cols-[44px_minmax(0,1fr)] items-start gap-4 font-sans font-normal">
+                    <div className="flex flex-col items-center gap-1 [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-offset-2 [&_button:focus-visible]:outline-primary">
+                        <button type="button" aria-label="Upvote question" aria-pressed={userVote === 1} className={`size-11 shrink-0 inline-flex items-center justify-center rounded-full border border-border hover:cursor-pointer transition-colors ${
                             userVote === 1
-                                ? "bg-orange-200 border-orange-600 text-orange-600"
+                                ? "bg-orange-200 border-orange-700 text-orange-700"
                                 : "text-gray-800 hover:bg-orange-100"
                         }`} onClick={handleUpvote}>
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 15.75 7.5-7.5 7.5 7.5" />
                             </svg>
                         </button>
-                        <span className="m-0.5 py-1 text-lg font-bold text-ink-secondary">{displayScore}</span>
-                        <button type="button" aria-label="Downvote question" aria-pressed={userVote === -1} className={`size-10 shrink-0 inline-flex items-center justify-center rounded-full border border-gray-300 m-0.5 hover:cursor-pointer transition-colors ${
+                        <span className="py-1 text-lg font-semibold tabular-nums text-ink-secondary">{displayScore}</span>
+                        <button type="button" aria-label="Downvote question" aria-pressed={userVote === -1} className={`size-11 shrink-0 inline-flex items-center justify-center rounded-full border border-border hover:cursor-pointer transition-colors ${
                             userVote === -1
-                                ? "bg-orange-200 border-orange-600 text-orange-600"
+                                ? "bg-orange-200 border-orange-700 text-orange-700"
                                 : "text-gray-800 hover:bg-orange-100"
                         }`} onClick={handleDownvote}>
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="size-6">
@@ -58,7 +58,7 @@ function Question({ postId, tags, body, initialVote = 0 }: QuestionProps) {
                         </button>
 
                     </div>
-                    <div className="row-start-1 pl-4 row-end-3 col-start-2 min-w-0 col-end-3">
+                    <div className="min-w-0 pt-1.5">
                         <PostBody>{body}</PostBody>
                         <div className="flex flex-wrap gap-2 mb-4">
                             {tags.map((tag) => (

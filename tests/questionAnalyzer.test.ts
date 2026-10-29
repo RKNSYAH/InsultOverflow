@@ -161,7 +161,7 @@ describe("analyzeQuestion", () => {
 });
 
 describe("question scoring", () => {
-  it("scores the vague question as dumber than the detailed question", () => {
+  it("gives the vague question higher dumbness but a lower score", () => {
     const analysis = analyzeQuestion(detailedQuestion);
     const detailedDumbness = questionDumbness(analysis);
     const vagueAnalysis = analyzeQuestion(vagueQuestion);
@@ -169,7 +169,7 @@ describe("question scoring", () => {
 
     expect(detailedDumbness).toBeGreaterThanOrEqual(0);
     expect(vagueDumbness).toBeGreaterThan(detailedDumbness);
-    expect(questionScore(vagueAnalysis)).toBeGreaterThan(
+    expect(questionScore(vagueAnalysis)).toBeLessThan(
       questionScore(analysis),
     );
   });

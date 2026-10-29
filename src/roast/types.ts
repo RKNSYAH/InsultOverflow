@@ -1,4 +1,4 @@
-import type { AnswerPersona } from "../engine/types";
+import type { AnswerPersona, QuestionType } from "../engine/types";
 
 export type RoastTarget = 
   | "basic-concept"
@@ -18,6 +18,9 @@ export type RoastSeverityTier = "light" | "medium" | "harsh";
 
 export interface RoastContext {
   questionTitle: string;
+  questionBody?: string;
+  questionType?: QuestionType;
+  tags?: string[];
   technology?: string;
   topic?: string;
   error?: string;
@@ -41,9 +44,13 @@ export interface RoastPlan {
   attackAngle: string;
   jokeDirection: string;
   fakeAdvice?: string;
+  evidence?: Pick<RoastContext, "hasCode" | "hasError" | "hasAttemptedFix">;
 
   references: {
     questionTitle: string;
+    questionBody?: string;
+    questionType?: QuestionType;
+    tags?: string[];
     technology?: string;
     topic?: string;
     error?: string;

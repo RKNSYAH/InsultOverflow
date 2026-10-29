@@ -8,16 +8,12 @@ const relatedQuestions = [
 ];
 
 const networkQuestions = [
-    { site: "math", mark: "M", title: "When does a sequence of continuous functions have a continuous limit?" },
-    { site: "diy", mark: "D", title: "How can I find the source of a slow leak under a sink?" },
-    { site: "english", mark: "E", title: "Is there a word for a solution that creates a different problem?" },
-    { site: "physics", mark: "P", title: "Why does the sky look darker at higher altitudes?" },
-    { site: "scifi", mark: "S", title: "Short story about a computer that tries to answer every question" },
-];
-
-function searchLink(site: string, title: string) {
-    return `https://${site === "stackoverflow" ? "stackoverflow.com" : `${site}.stackexchange.com`}/search?q=${encodeURIComponent(title)}`;
-}
+    { mark: "M", title: "When does a sequence of continuous functions have a continuous limit?" },
+    { mark: "D", title: "How can I find the source of a slow leak under a sink?" },
+    { mark: "E", title: "Is there a word for a solution that creates a different problem?" },
+    { mark: "P", title: "Why does the sky look darker at higher altitudes?" },
+    { mark: "S", title: "Short story about a computer that tries to answer every question" },
+]
 
 export default function RightSidebar() {
     return (
@@ -26,15 +22,15 @@ export default function RightSidebar() {
                 <section aria-labelledby="blog-heading">
                     <h2 id="blog-heading">The Overflow Blog</h2>
                     <ul>
-                        <li><span className="flex-[0_0_14px] text-base leading-4.5 text-ink" aria-hidden="true">&#9998;</span><a href="https://stackoverflow.blog/">Building better tools for developers, one question at a time</a></li>
-                        <li><span className="flex-[0_0_14px] text-base leading-4.5 text-ink" aria-hidden="true">&#9998;</span><a href="https://stackoverflow.blog/">What makes a great developer experience?</a></li>
+                        <li><span className="flex-[0_0_14px] text-base leading-4.5 text-ink" aria-hidden="true">&#9998;</span><a href="/">Building better tools for developers, one question at a time</a></li>
+                        <li><span className="flex-[0_0_14px] text-base leading-4.5 text-ink" aria-hidden="true">&#9998;</span><a href="/">What makes a great developer experience?</a></li>
                     </ul>
                 </section>
                 <section aria-labelledby="meta-heading">
                     <h2 id="meta-heading">Featured on Meta</h2>
                     <ul>
-                        <li><span className="flex-[0_0_14px] text-base leading-4.5 text-ink-subtle" aria-hidden="true">&#9636;</span><a href="https://meta.stackoverflow.com/">Help shape the future of the Stack Overflow community</a></li>
-                        <li><span className="flex-[0_0_14px] text-base leading-4.5 text-ink-subtle" aria-hidden="true">&#9636;</span><a href="https://meta.stackoverflow.com/">Community discussions and updates</a></li>
+                        <li><span className="flex-[0_0_14px] text-base leading-4.5 text-ink-subtle" aria-hidden="true">&#9636;</span><a href="/">Help shape the future of the Stack Overflow community</a></li>
+                        <li><span className="flex-[0_0_14px] text-base leading-4.5 text-ink-subtle" aria-hidden="true">&#9636;</span><a href="/">Community discussions and updates</a></li>
                     </ul>
                 </section>
             </div>
@@ -44,7 +40,7 @@ export default function RightSidebar() {
                     {relatedQuestions.map(({ votes, title, answered }) => (
                         <li className="mb-3 grid grid-cols-[38px_minmax(0,1fr)] items-start gap-3" key={title}>
                             <span className={`rounded-xs py-0.75 text-center text-xs ${answered ? "bg-success text-white" : "bg-surface-soft text-ink-muted"}`} aria-label={`${votes} votes${answered ? ", accepted answer" : ""}`}>{votes}</span>
-                            <a href={searchLink("stackoverflow", title)}>{title}</a>
+                            <a href="/">{title}</a>
                         </li>
                     ))}
                 </ul>
@@ -52,14 +48,14 @@ export default function RightSidebar() {
             <section className="mt-6 [&_a]:text-primary [&_a:hover]:text-primary-hover" aria-labelledby="network-heading">
                 <h2 className="mb-4 text-[19px] font-normal" id="network-heading">Hot Network Questions</h2>
                 <ul>
-                    {networkQuestions.map(({ site, mark, title }) => (
+                    {networkQuestions.map(({ mark, title }) => (
                         <li className="mb-3 grid grid-cols-[16px_minmax(0,1fr)] gap-2" key={title}>
                             <span className="text-center font-[Georgia,serif] text-sm leading-normal font-bold text-primary" aria-hidden="true">{mark}</span>
-                            <a href={searchLink(site, title)}>{title}</a>
+                            <a href="/">{title}</a>
                         </li>
                     ))}
                 </ul>
-                <a className="ml-6 inline-block text-xs" href="https://stackexchange.com/questions?tab=hot">more hot questions</a>
+                <a className="ml-6 inline-block text-xs" href="https://rakhansyah.dev">more hot questions</a>
             </section>
         </aside>
     );

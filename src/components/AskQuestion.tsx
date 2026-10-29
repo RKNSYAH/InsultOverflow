@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent, ReactNode, RefObject } from "react";
 import { Link, useNavigate } from "react-router";
 import type { QuestionDraft, QuestionType } from "../engine/types";
-import { createPost, createAnswer } from "../repository/postRepository";
+import { createPost } from "../repository/postRepository";
 import PostBody from "./PostBody";
 
 const DRAFT_STORAGE_KEY = "insultoverflow:draft:v1";
@@ -279,8 +279,8 @@ export default function AskQuestion() {
   }
 
   return (
-    <main className="min-h-[calc(100vh-57px)] overflow-x-clip bg-surface font-sans text-ink">
-      <div className="mx-auto grid min-h-[calc(100vh-57px)] w-full max-w-316 grid-cols-[minmax(0,1fr)_360px] gap-7.5 px-5 sm:px-8 max-[980px]:grid-cols-1 max-[980px]:gap-0">
+    <main className="flex flex-1 overflow-x-clip bg-surface font-sans text-ink">
+      <div className="mx-4 grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_360px] gap-7.5 sm:mx-6 lg:mx-12 max-[980px]:grid-cols-1 max-[980px]:gap-0">
         <section className="min-w-0 pt-8.5 pb-12 max-[980px]:pb-9 max-sm:pt-6" aria-labelledby="ask-question-title">
           <div className="mb-8 flex items-center justify-between gap-6 max-sm:mb-6 max-sm:items-start">
             <h1 className="m-0 font-header text-2xl leading-[1.2] font-bold text-ink-strong max-sm:text-[27px]" id="ask-question-title">Ask question</h1>

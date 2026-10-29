@@ -16,7 +16,7 @@ function NavItem({ label, href, icon, active = false }: {
     icon?: keyof typeof icons;
     active?: boolean;
 }) {
-    const className = `mr-1 flex min-h-8.5 items-center gap-1 rounded-l-sm py-1.75 pr-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&_svg]:flex-none ${icon ? "pl-2" : "pl-8"} ${active ? "bg-surface-soft font-bold text-ink-strong [&_svg]:text-ink-strong" : "border-r-transparent hover:bg-surface-muted hover:text-ink-strong [&_svg]:text-ink-subtle"}`;
+    const className = `mr-3 flex min-h-11 items-center gap-2.5 rounded-[3px] py-2 pr-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&_svg]:flex-none ${icon ? "pl-3" : "pl-10.5"} ${active ? "bg-surface-soft font-bold text-ink-strong [&_svg]:text-ink-strong" : "hover:bg-surface-muted hover:text-ink-strong [&_svg]:text-ink-subtle"}`;
     const content = <>{icon && <Icon name={icon} />}<span>{label}</span></>;
     return (
         <li>
@@ -31,7 +31,7 @@ function NavGroup({ label, children }: { label?: string; children: ReactNode }) 
     return (
         <div className="not-first:mt-4">
             {label && <h2 className="mb-1 ml-2 text-[11px] font-normal uppercase text-ink-subtle">{label}</h2>}
-            <ul>{children}</ul>
+            <ul className="space-y-1">{children}</ul>
         </div>
     );
 }
@@ -39,7 +39,7 @@ function NavGroup({ label, children }: { label?: string; children: ReactNode }) 
 export default function LeftSidebar() {
     const { pathname } = useLocation();
     return (
-        <nav className="-mr-px border-r border-border pt-6 text-[13px] text-ink-muted [@media(max-width:640px)]:hidden" aria-label="Primary navigation">
+        <nav className="hidden border-r border-border pt-6 text-sm text-ink-muted sm:block" aria-label="Primary navigation">
             <NavGroup>
                 <NavItem label="Home" href="/" icon="home" active={pathname === "/"} />
                 <NavItem label="Questions" href="/" icon="questions" active={/^\/questions\/(?!ask$)/.test(pathname)} />

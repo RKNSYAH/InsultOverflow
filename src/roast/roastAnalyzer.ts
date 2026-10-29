@@ -43,7 +43,7 @@ function technologyCount(analysis: QuestionAnalysis): number {
 function classifyTarget(input: QuestionInput, analysis: QuestionAnalysis): RoastTarget {
     const text = `${input.title}\n${input.body}`;
     const signals = analysis.signals;
-    const hasCode = signals.hasCode;
+    const hasCode = signals.hasCode || signals.hasInlineCode;
     const technologies = technologyCount(analysis);
 
     if (BAD_PRACTICE_PATTERN.test(text)) {
@@ -61,6 +61,10 @@ function classifyTarget(input: QuestionInput, analysis: QuestionAnalysis): Roast
     const missingDebuggingInfo = signals.mentionsFailures && (!hasCode || !signals.hasErrorMessage) && (analysis.problemScores["missing-context"] >= 50 || signals.genericTitleMatches.length > 0);
     if (missingDebuggingInfo) {
         return "missing-context";
+    }
+    const asksForExplanation = /^(?:how (?:does|do|is|are)|why\b|what\b|can\b)/i.test(input.title.trim());
+    if (asksForExplanation && !signals.mentionsFailures && signals.bodyLength >= 80) {
+        return "none";
     }
     if (analysis.problemScores["no-effort"] >= 50){
         return "no-effort";
@@ -99,6 +103,9 @@ export function analyzeRoast(input: QuestionInput, analysis: QuestionAnalysis): 
 
     return {
         questionTitle: input.title.trim(),
+        questionBody: input.body,
+        questionType: input.type,
+        tags: [...input.tags],
         technology,
         topic: extractTopic(input.title),
         error,

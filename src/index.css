@@ -97,3 +97,11 @@ body {
     @apply text-syntax-number;
   }
 }
+
+.answer-content .question-body p {
+  margin-block: 0 1rem;
+}
+
+.answer-content .question-body > :last-child {
+  margin-bottom: 0;
+}

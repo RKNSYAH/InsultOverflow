@@ -13,8 +13,16 @@ export function planRoast(context: RoastContext): RoastPlan {
     target: context.roastTarget,
     severity,
     tier,
+    evidence: {
+      hasCode: context.hasCode,
+      hasError: context.hasError,
+      hasAttemptedFix: context.hasAttemptedFix,
+    },
     references: {
       questionTitle: context.questionTitle,
+      questionBody: context.questionBody,
+      questionType: context.questionType,
+      tags: context.tags ? [...context.tags] : undefined,
       technology: context.technology,
       topic: context.topic,
       error: context.error,

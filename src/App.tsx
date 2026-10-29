@@ -9,7 +9,7 @@ import QuestionDetailPage from "./pages/QuestionDetailPage"
 
 function SidebarLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="mx-auto grid min-h-[calc(100vh-57px)] max-w-316 grid-cols-[164px_minmax(0,1fr)] [@media(max-width:640px)]:grid-cols-[minmax(0,1fr)]">
+    <div className="mx-4 grid flex-1 grid-cols-[minmax(0,1fr)] sm:mx-6 sm:grid-cols-[192px_minmax(0,1fr)] lg:mx-12">
       <LeftSidebar />
       <main className="min-w-0">{children}</main>
     </div>
@@ -28,7 +28,7 @@ function NotFound() {
 
 function App() {
   return (
-    <>
+    <div className="flex min-h-dvh flex-col">
       <Header />
       <Routes>
         <Route path="/questions/ask" element={<AskQuestion />} />
@@ -38,7 +38,7 @@ function App() {
         <Route path="/help/:slug" element={<SidebarLayout><HelpPage /></SidebarLayout>} />
         <Route path="*" element={<NotFound />} />
       </Routes>
-    </>
+    </div>
   )
 }
 
